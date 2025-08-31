@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Token Tracker – A Decentralized Token Marketplace</title>
+  <style>
+    :root{
+      --bg:#0e1116;
+      --panel:#151a22;
+      --muted:#98a2b3;
+      --text:#e6edf3;
+      --accent:#5eead4;
+      --accent-2:#9b87f5;
+      --danger:#ff6b6b;
+      --ok:#22c55e;
+      --card:#0f172a;
+      --stroke:#233043;
+      --chip:#1f2937;
+      --shadow: 0 10px 30px rgba(0,0,0,.3);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;background:linear-gradient(180deg,#0b0f14, #0e1116 30%, #0b0f14 100%);color:var(--text);font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif}
+    a{text-decoration:none;color:inherit}
+    .container{max-width:1100px;margin:0 auto;padding:0 20px}
+    /* NAV */
+    .nav{position:sticky;top:0;z-index:50;background:rgba(14,17,22,.75);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.06)}
+    .nav-inner{display:flex;align-items:center;justify-content:space-between;height:64px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+    .logo{width:34px;height:34px;border-radius:10px;background:conic-gradient(from 180deg, var(--accent), var(--accent-2));box-shadow:0 0 30px rgba(94,234,212,.35)}
+    .nav-actions{display:flex;gap:10px}
+    .btn{padding:10px 14px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:linear-gradient(180deg,#121722,#0e131c);color:var(--text);cursor:pointer}
+    .btn.primary{border-color:transparent;background:linear-gradient(90deg,var(--accent-2),var(--accent));color:#0b0f14;font-weight:700}
+    .btn:hover{transform:translateY(-1px)}
+    /* HERO */
+    .hero{padding:48px 0 18px}
+    .hero-inner{display:grid;grid-template-columns:1.2fr .8fr;gap:24px}
+    .h-title{font-size:38px;line-height:1.15;margin:0 0 12px}
+    .h-sub{color:var(--muted);margin:0 0 20px}
+    .chips{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 24px}
+    .chip{padding:8px 12px;border:1px solid rgba(255,255,255,.08);border-radius:999px;background:#0c1220;color:#d0d7e2}
+    .hero-card{background:linear-gradient(180deg,#101624,#0b0f17);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+    .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .kpi{background:#0f172a;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:14px}
+    .kpi h4{margin:0;font-size:13px;color:var(--muted)}
+    .kpi p{margin:6px 0 0;font-size:20px;font-weight:700}
+    /* SECTION */
+    .section{padding:18px 0}
+    .section h3{margin:0 0 12px;font-size:20px}
+    .panel{background:linear-gradient(180deg,#0f1420,#0b0f15);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .card{background:#0f172a;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:14px}
+    .card h4{margin:0 0 8px}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .muted{color:var(--muted)}
+    .price{font-weight:700}
+    .chip-badge{font-size:12px;background:#0b1220;border:1px solid rgba(255,255,255,.08);padding:6px 8px;border-radius:999px}
+    .positive{color:#22c55e}
+    .negative{color:#ef4444}
+    .input, select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:#0c1220;color:var(--text);outline:none}
+    .input:focus, select:focus{border-color:var(--accent)}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .actions{display:flex;gap:10px}
+    .small{font-size:12px}
+    .helper{margin-top:8px;color:var(--muted)}
+    .footer-space{height:40px}
+    /* TOAST */
+    .toast{position:fixed;right:16px;bottom:16px;background:#0b1220;border:1px solid rgba(255,255,255,.12);border-left:4px solid var(--accent);color:var(--text);padding:12px 14px;border-radius:12px;box-shadow:var(--shadow);opacity:0;transform:translateY(10px);transition:.25s;max-width:300px;z-index:999}
+    .toast.show{opacity:1;transform:translateY(0)}
+    .toast.error{border-left-color:var(--danger)}
+    .empty{padding:24px;text-align:center;color:var(--muted)}
+    @media (max-width:980px){
+      .hero-inner{grid-template-columns:1fr}
+      .grid{grid-template-columns:1fr}
+      .grid-3{grid-template-columns:1fr 1fr}
+    }
+    @media (max-width:640px){
+      .kpis{grid-template-columns:1fr;gap:10px}
+      .grid-3{grid-template-columns:1fr}
+      .form-row{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="container nav-inner">
+      <div class="brand">
+        <div class="logo"></div>
+        Token Tracker
+      </div>
+      <div class="nav-actions">
+        <button class="btn" id="refreshBtn">Refresh Data</button>
+        <button class="btn primary" id="connectBtn">Connect Wallet (Demo)</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="container hero-inner">
+      <div>
+        <h1 class="h-title">Decentralized Token Marketplace — simple, transparent, fast.</h1>
+        <p class="h-sub">Fetch live markets, see trending tokens, and trade (buy/swap) via your backend APIs.</p>
+        <div class="chips">
+          <span class="chip">Live Market Data</span>
+          <span class="chip">Trending Tokens</span>
+          <span class="chip">Buy & Swap</span>
+          <span class="chip">CoinDCX API (server)</span>
+        </div>
+        <div class="kpis">
+          <div class="kpi">
+            <h4>Markets Loaded</h4>
+            <p id="kpiMarkets">—</p>
+          </div>
+          <div class="kpi">
+            <h4>Trending Tokens</h4>
+            <p id="kpiTrending">—</p>
+          </div>
+          <div class="kpi">
+            <h4>Last Updated</h4>
+            <p id="kpiUpdated">—</p>
+          </div>
+        </div>
+      </div>
+      <div class="hero-card">
+        <h3 style="margin:0 0 8px">Quick Actions</h3>
+        <div class="actions" style="margin-bottom:10px">
+          <button class="btn" id="loadMarketsBtn">Load Markets</button>
+          <button class="btn" id="loadTrendingBtn">Load Trending</button>
+        </div>
+        <p class="small muted">These buttons call your backend endpoints to fetch data and populate the page.</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="container">
+    <!-- TRENDING -->
+    <section class="section">
+      <h3>🔥 Trending Tokens</h3>
+      <div class="panel">
+        <div id="trendingGrid" class="grid-3"></div>
+        <div id="trendingEmpty" class="empty" style="display:none;">No trending tokens found.</div>
+      </div>
+    </section>
+
+    <!-- SEARCH -->
+    <section class="section">
+      <h3>🔎 Search Markets</h3>
+      <div class="panel">
+        <div class="form-row" style="margin-bottom:10px">
+          <input id="searchInput" class="input" placeholder="Type symbol e.g., BTCINR, ETHINR, MATICINR..." />
+          <button class="btn" id="searchBtn">Search</button>
+        </div>
+        <div id="searchResults" class="grid"></div>
+        <div id="searchEmpty" class="empty" style="display:none;">No matching markets.</div>
+      </div>
+    </section>
+
+    <!-- BUY -->
+    <section class="section">
+      <h3>🛒 Buy Token</h3>
+      <div class="panel">
+        <div class="form-row">
+          <input id="buyToken" class="input" placeholder="Token symbol (e.g., BTCINR)" />
+          <input id="buyAmount" type="number" step="0.0001" class="input" placeholder="Amount (e.g., 0.01)" />
+        </div>
+        <div class="actions" style="margin-top:10px">
+          <button class="btn primary" id="buyBtn">Buy Now</button>
+          <span class="helper">Sends <code>POST /buy</code> with <em>{ token, amount }</em>.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SWAP -->
+    <section class="section">
+      <h3>🔁 Swap Tokens</h3>
+      <div class="panel">
+        <div class="form-row">
+          <input id="fromToken" class="input" placeholder="From token (e.g., ETHINR)" />
+          <input id="toToken" class="input" placeholder="To token (e.g., BTCINR)" />
+        </div>
+        <div class="form-row" style="margin-top:10px">
+          <input id="swapAmount" type="number" step="0.0001" class="input" placeholder="Amount to swap (e.g., 0.05)" />
+          <button class="btn primary" id="swapBtn">Swap</button>
+        </div>
+        <p class="helper">Sends <code>POST /swap</code> with <em>{ from_token, to_token, amount }</em>.</p>
+      </div>
+    </section>
+
+    <div class="footer-space"></div>
+  </main>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ====== CONFIG ======
+    const API_BASE = "http://localhost:3000"; // change if your backend runs elsewhere
+
+    // ====== STATE ======
+    let MARKETS = []; // cached markets for search/filter
+
+    // ====== HELPERS ======
+    const $ = (id) => document.getElementById(id);
+    function showToast(msg, type="ok"){
+      const el = $("toast");
+      el.textContent = msg;
+      el.className = "toast " + (type === "error" ? "error" : "");
+      requestAnimationFrame(()=> el.classList.add("show"));
+      setTimeout(()=> el.classList.remove("show"), 2600);
+    }
+    function setUpdated(){
+      $("kpiUpdated").textContent = new Date().toLocaleTimeString();
+    }
+    function asPrice(v){
+      if(v === null || v === undefined || isNaN(v)) return "—";
+      const n = Number(v);
+      if(n >= 100000) return n.toLocaleString();
+      return n.toLocaleString(undefined,{maximumFractionDigits:6});
+    }
+
+    // ====== RENDERERS ======
+    function renderTrending(list){
+      const grid = $("trendingGrid");
+      const empty = $("trendingEmpty");
+      grid.innerHTML = "";
+      if(!list || !list.length){
+        empty.style.display = "block";
+        $("kpiTrending").textContent = "0";
+        return;
+      }
+      empty.style.display = "none";
+      $("kpiTrending").textContent = list.length.toString();
+
+      list.forEach(item=>{
+        // Try to support different shapes from backend
+        const symbol = item.symbol || item.token || item.coindcx_name || "—";
+        const price = item.price || item.last_price || item.ltp || item.last_traded_price || null;
+        const change = item.change || item.change_24h || item.percentage_change || null;
+        const volume = item.volume || item.volume_24h || item.base_volume || null;
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="row">
+            <h4>${symbol}</h4>
+            <span class="chip-badge ${change>=0?'positive':'negative'}">
+              ${change!==null && change!==undefined ? (Number(change).toFixed(2) + "%") : "—"}
+            </span>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="muted">Price</div>
+            <div class="price">₹ ${asPrice(price)}</div>
+          </div>
+          <div class="row" style="margin-top:4px">
+            <div class="muted">Volume (24h)</div>
+            <div>${volume ? asPrice(volume) : "—"}</div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn small" data-buy="${symbol}">Buy</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      // attach single event for all buy buttons
+      grid.querySelectorAll("[data-buy]").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+          $("buyToken").value = btn.getAttribute("data-buy");
+          window.scrollTo({top: document.body.scrollHeight/2, behavior: "smooth"});
+        });
+      });
+    }
+
+    function renderSearch(list){
+      const wrap = $("searchResults");
+      const empty = $("searchEmpty");
+      wrap.innerHTML = "";
+      if(!list || !list.length){
+        empty.style.display = "block";
+        return;
+      }
+      empty.style.display = "none";
+
+      list.slice(0,8).forEach(m=>{
+        const symbol = m.symbol || m.coindcx_name || m.market || "—";
+        const base = m.base_currency_short_name || m.base_currency || "";
+        const quote = m.target_currency_short_name || m.quote_currency || "";
+        const last = m.last_price || m.ltp || m.last_traded_price || null;
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="row">
+            <h4>${symbol}</h4>
+            <span class="chip-badge">${base}/${quote}</span>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="muted">Last Price</div>
+            <div class="price">₹ ${asPrice(last)}</div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn small" data-fill="${symbol}">Use in Buy</button>
+          </div>
+        `;
+        wrap.appendChild(card);
+      });
+
+      wrap.querySelectorAll("[data-fill]").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+          $("buyToken").value = btn.getAttribute("data-fill");
+          showToast("Filled token in Buy form");
+        });
+      });
+    }
+
+    // ====== API CALLS ======
+    async function api(path, opts={}){
+      const res = await fetch(`${API_BASE}${path}`, {
+        headers: { "Content-Type": "application/json" },
+        ...opts
+      });
+      if(!res.ok){
+        const txt = await res.text().catch(()=> "");
+        throw new Error(`HTTP ${res.status}: ${txt || res.statusText}`);
+      }
+      try{ return await res.json(); }catch{ return {}; }
+    }
+
+    async function loadMarkets(){
+      const data = await api("/markets"); // expects array from your backend
+      MARKETS = Array.isArray(data) ? data : (data.markets || data.data || []);
+      $("kpiMarkets").textContent = MARKETS.length ? MARKETS.length : "—";
+      setUpdated();
+      showToast("Markets loaded");
+    }
+
+    async function loadTrending(){
+      const data = await api("/trending-tokens"); // expects { top_trending: [...] } OR array
+      const list = Array.isArray(data) ? data : (data.top_trending || data.data || []);
+      renderTrending(list);
+      setUpdated();
+      showToast("Trending loaded");
+    }
+
+    async function buyToken(){
+      const token = $("buyToken").value.trim();
+      const amount = Number($("buyAmount").value);
+      if(!token || !amount || amount<=0) return showToast("Enter token and valid amount", "error");
+      const payload = { token, amount };
+      const res = await api("/buy", { method:"POST", body: JSON.stringify(payload) });
+      const tx = res.tx_id || res.tx || res.id || "TX_OK";
+      showToast(`Buy successful • ${tx}`);
+    }
+
+    async function swapTokens(){
+      const from_token = $("fromToken").value.trim();
+      const to_token = $("toToken").value.trim();
+      const amount = Number($("swapAmount").value);
+      if(!from_token || !to_token || !amount || amount<=0) return showToast("Fill swap fields correctly", "error");
+      const payload = { from_token, to_token, amount };
+      const res = await api("/swap", { method:"POST", body: JSON.stringify(payload) });
+      const tx = res.tx_id || res.tx || res.id || "TX_OK";
+      showToast(`Swap successful • ${tx}`);
+    }
+
+    // ====== EVENTS ======
+    $("loadMarketsBtn").addEventListener("click", loadMarkets);
+    $("loadTrendingBtn").addEventListener("click", loadTrending);
+    $("refreshBtn").addEventListener("click", async ()=>{
+      await Promise.allSettled([loadMarkets(), loadTrending()]);
+    });
+    $("connectBtn").addEventListener("click", ()=>{
+      showToast("Demo wallet connected");
+    });
+    $("searchBtn").addEventListener("click", ()=>{
+      const q = $("searchInput").value.trim().toUpperCase();
+      if(!q){ renderSearch([]); $("searchEmpty").style.display="block"; return; }
+      const results = MARKETS.filter(m=>{
+        const sym = (m.symbol || m.coindcx_name || m.market || "").toUpperCase();
+        return sym.includes(q);
+      });
+      renderSearch(results);
+    });
+    $("buyBtn").addEventListener("click", ()=> buyToken().catch(e=> showToast(e.message,"error")));
+    $("swapBtn").addEventListener("click", ()=> swapTokens().catch(e=> showToast(e.message,"error")));
+
+    // ====== BOOT ======
+    (async function boot(){
+      try{
+        await loadMarkets();
+      }catch(e){ console.error(e); showToast("Failed to load markets","error"); }
+      try{
+        await loadTrending();
+      }catch(e){ console.error(e); showToast("Failed to load trending","error"); }
+    })();
+  </script>
+</body>
+</html>
